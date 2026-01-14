@@ -1,0 +1,2964 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengurusan Consumable - Jabatan Kecemasan & Trauma HTAR</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #06b6d4;
+            --expiring: #8b5cf6;
+            --secondary: #6b7280;
+            --light: #f8fafc;
+            --dark: #1f2937;
+            --border: #e5e7eb;
+            --shadow: rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            padding: 25px 30px;
+            border-radius: var(--radius);
+            margin-bottom: 30px;
+            box-shadow: 0 6px 15px rgba(30, 64, 175, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header-content h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-content p {
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .sync-status .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .sync-status .status-dot.syncing {
+            background-color: var(--warning);
+        }
+
+        .sync-status .status-dot.offline {
+            background-color: var(--danger);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Rest of CSS remains the same... */
+        /* [Semua CSS dari sebelumnya dikekalkan] */
+        /* ... */
+        
+        /* Loader */
+        .loader {
+            border: 3px solid var(--border);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Config Modal */
+        .config-container {
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius);
+            margin-top: 20px;
+        }
+
+        .config-container h3 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .config-info {
+            background: #f0f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .config-info code {
+            background: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        /* Navigation Tabs */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin-bottom: 30px;
+            box-shadow: 0 3px 10px var(--shadow);
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 18px 0;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 4px solid transparent;
+        }
+
+        .tab:hover {
+            background-color: #f8fafc;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom: 4px solid var(--primary);
+            background-color: rgba(30, 64, 175, 0.05);
+        }
+
+        .tab i {
+            margin-right: 10px;
+            font-size: 18px;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Dashboard Stats */
+        .stats-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 30px;
+            box-shadow: 0 4px 12px var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 8px;
+            height: 100%;
+        }
+
+        .stat-card.green::before { background-color: var(--success); }
+        .stat-card.yellow::before { background-color: var(--warning); }
+        .stat-card.red::before { background-color: var(--danger); }
+        .stat-card.purple::before { background-color: var(--expiring); }
+
+        .stat-card h3 {
+            font-size: 18px;
+            color: var(--secondary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-card .count {
+            font-size: 42px;
+            font-weight: 700;
+            margin: 15px 0;
+        }
+
+        .stat-card.green .count { color: var(--success); }
+        .stat-card.yellow .count { color: var(--warning); }
+        .stat-card.red .count { color: var(--danger); }
+        .stat-card.purple .count { color: var(--expiring); }
+
+        .stat-card .items-list {
+            list-style: none;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .stat-card .items-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-card .items-list li:last-child {
+            border-bottom: none;
+        }
+
+        .expiry-date {
+            color: var(--expiring);
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        /* Report Buttons */
+        .report-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .btn {
+            padding: 16px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-info { background: var(--info); color: white; }
+        .btn-secondary { background: var(--secondary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-purple { background: var(--expiring); color: white; }
+
+        /* Form & List Layout */
+        .two-column-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 1100px) {
+            .two-column-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Form Container */
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius);
+            box-shadow: 0 4px 15px var(--shadow);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .form-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .form-header h3 {
+            color: var(--primary);
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--dark);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group label i {
+            color: var(--primary-light);
+        }
+
+        input, select, textarea {
+            padding: 14px 18px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.3s ease;
+            background-color: white;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .btn-save {
+            width: 100%;
+            background: var(--success);
+            color: white;
+            margin-top: 25px;
+            padding: 18px;
+            font-size: 17px;
+        }
+
+        /* List Container */
+        .list-container {
+            background: white;
+            padding: 30px;
+            border-radius: var(--radius);
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .list-header h3 {
+            color: var(--primary);
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 14px 20px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background-color: white;
+        }
+
+        .search-input i {
+            color: var(--secondary);
+        }
+
+        .search-input input, .search-input select {
+            flex: 1;
+            border: none;
+            padding: 0;
+            outline: none;
+            background: transparent;
+        }
+
+        .search-input select {
+            color: #334155;
+        }
+
+        .btn-search {
+            background: var(--primary);
+            color: white;
+            padding: 0 30px;
+            min-width: 120px;
+        }
+
+        /* Item Table */
+        .item-table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .item-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+        }
+
+        .item-table thead {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+        }
+
+        .item-table th {
+            padding: 18px 20px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .item-table tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background-color 0.2s ease;
+        }
+
+        .item-table tbody tr:hover {
+            background-color: rgba(30, 64, 175, 0.03);
+        }
+
+        .item-table td {
+            padding: 18px 20px;
+            vertical-align: middle;
+        }
+
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status-adequate { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+        .status-low { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+        .status-critical { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .status-expiring { background: rgba(139, 92, 246, 0.15); color: var(--expiring); }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-action {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: none;
+            font-size: 16px;
+        }
+
+        .btn-edit { background: rgba(59, 130, 246, 0.1); color: var(--primary); }
+        .btn-edit:hover { background: rgba(59, 130, 246, 0.2); }
+
+        .btn-delete { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .btn-delete:hover { background: rgba(239, 68, 68, 0.2); }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--secondary);
+        }
+
+        .empty-state i {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: var(--border);
+        }
+
+        .empty-state h4 {
+            font-size: 20px;
+            margin-bottom: 10px;
+            color: var(--dark);
+        }
+
+        .empty-state p {
+            max-width: 500px;
+            margin: 0 auto 25px;
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        .app-footer {
+            margin-top: 50px;
+            text-align: center;
+            padding: 25px;
+            color: var(--secondary);
+            font-size: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--radius);
+            padding: 40px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            animation: slideUp 0.4s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h3 {
+            color: var(--primary);
+            font-size: 24px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--secondary);
+            transition: color 0.3s ease;
+        }
+
+        .close-modal:hover {
+            color: var(--danger);
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 20px 30px;
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            z-index: 999;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.5s ease;
+            max-width: 400px;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .notification.success { border-left: 5px solid var(--success); }
+        .notification.error { border-left: 5px solid var(--danger); }
+        .notification.warning { border-left: 5px solid var(--warning); }
+        .notification.info { border-left: 5px solid var(--info); }
+
+        .notification-icon {
+            font-size: 24px;
+        }
+
+        .notification.success .notification-icon { color: var(--success); }
+        .notification.error .notification-icon { color: var(--danger); }
+        .notification.warning .notification-icon { color: var(--warning); }
+        .notification.info .notification-icon { color: var(--info); }
+
+        .notification-text {
+            flex: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .app-header {
+                padding: 20px;
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .app-header h1 {
+                font-size: 24px;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .report-actions {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-bar {
+                flex-direction: column;
+            }
+            
+            .search-input {
+                min-width: 100%;
+            }
+            
+            .stats-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1><i class="fas fa-hospital"></i> Pengurusan Consumable</h1>
+                <p>Jabatan Kecemasan & Trauma - Hospital Tengku Ampuan Rahimah (HTAR)</p>
+            </div>
+            <div class="sync-status">
+                <div class="status-dot" id="syncStatus"></div>
+                <span id="syncStatusText">Sedang disambungkan...</span>
+                <button class="btn-action btn-edit" id="configBtn" title="Konfigurasi">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Configuration Section -->
+        <div id="configSection" class="config-container" style="display: none;">
+            <h3><i class="fas fa-cog"></i> Konfigurasi Google Sheets API</h3>
+            <div class="config-info">
+                <p><strong>Langkah-langkah setup:</strong></p>
+                <ol>
+                    <li>Buat Google Spreadsheet baru</li>
+                    <li>Salin Spreadsheet ID dari URL</li>
+                    <li>Buka Google Apps Script (script.google.com)</li>
+                    <li>Tampal script yang disediakan</li>
+                    <li>Deploy sebagai Web App</li>
+                    <li>Salin URL Web App dan masukkan di bawah</li>
+                </ol>
+            </div>
+            
+            <div class="form-group">
+                <label for="apiUrl"><i class="fas fa-link"></i> Google Apps Script Web App URL</label>
+                <input type="text" id="apiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+            </div>
+            
+            <div class="form-group">
+                <label for="spreadsheetId"><i class="fas fa-table"></i> Spreadsheet ID (optional)</label>
+                <input type="text" id="spreadsheetId" placeholder="1ABC123...">
+            </div>
+            
+            <div style="display: flex; gap: 15px; margin-top: 20px;">
+                <button class="btn btn-secondary" id="testConnection">
+                    <i class="fas fa-plug"></i> Test Sambungan
+                </button>
+                <button class="btn btn-success" id="saveConfig">
+                    <i class="fas fa-save"></i> Simpan Konfigurasi
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs">
+            <div class="tab active" data-tab="dashboard">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </div>
+            <div class="tab" data-tab="pharmacy">
+                <i class="fas fa-pills"></i> Consumable Farmasi
+            </div>
+            <div class="tab" data-tab="department">
+                <i class="fas fa-stethoscope"></i> Consumable Jabatan
+            </div>
+        </div>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <!-- Statistics Cards -->
+            <div class="stats-container">
+                <div class="stat-card green">
+                    <h3><i class="fas fa-check-circle"></i> Stok Adekuat</h3>
+                    <div class="count" id="adequateCount">0 item</div>
+                    <p>Stok melebihi paras minimum yang ditetapkan</p>
+                    <ul class="items-list" id="adequateList">
+                        <!-- Items will be populated by JavaScript -->
+                    </ul>
+                </div>
+                
+                <div class="stat-card yellow">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Stok Rendah</h3>
+                    <div class="count" id="lowCount">0 item</div>
+                    <p>Stok hampir mencapai paras minimum</p>
+                    <ul class="items-list" id="lowList">
+                        <!-- Items will be populated by JavaScript -->
+                    </ul>
+                </div>
+                
+                <div class="stat-card red">
+                    <h3><i class="fas fa-times-circle"></i> Stok Kritikal</h3>
+                    <div class="count" id="criticalCount">0 item</div>
+                    <p>Stok di bawah paras minimum atau hampir habis</p>
+                    <ul class="items-list" id="criticalList">
+                        <!-- Items will be populated by JavaScript -->
+                    </ul>
+                </div>
+                
+                <div class="stat-card purple">
+                    <h3><i class="fas fa-calendar-times"></i> Hampir Luput (≤ 30 hari)</h3>
+                    <div class="count" id="expiringCount">0 item</div>
+                    <p>Item yang akan luput dalam masa 30 hari</p>
+                    <ul class="items-list" id="expiringItemsList">
+                        <!-- Items will be populated by JavaScript -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Report Buttons -->
+            <div class="report-actions">
+                <button class="btn btn-primary" id="fullReport">
+                    <i class="fas fa-file-alt"></i> Laporan Stok Lengkap
+                </button>
+                <button class="btn btn-warning" id="lowStockReport">
+                    <i class="fas fa-exclamation-triangle"></i> Laporan Stok Rendah
+                </button>
+                <button class="btn btn-danger" id="criticalStockReport">
+                    <i class="fas fa-skull-crossbones"></i> Laporan Stok Kritikal
+                </button>
+                <button class="btn btn-info" id="pharmacyReport">
+                    <i class="fas fa-pills"></i> Laporan Farmasi Sahaja
+                </button>
+                <button class="btn btn-secondary" id="departmentReport">
+                    <i class="fas fa-hospital-alt"></i> Laporan Jabatan Sahaja
+                </button>
+                <button class="btn btn-purple" id="expiringReport">
+                    <i class="fas fa-calendar-times"></i> Laporan Hampir Luput
+                </button>
+                <button class="btn btn-success" id="exportExcel">
+                    <i class="fas fa-file-excel"></i> Export ke Excel
+                </button>
+                <button class="btn btn-secondary" id="refreshData">
+                    <i class="fas fa-sync-alt"></i> Refresh Data
+                </button>
+            </div>
+        </div>
+
+        <!-- Pharmacy Tab -->
+        <div id="pharmacy" class="tab-content">
+            <div class="two-column-layout">
+                <!-- Form for adding pharmacy items -->
+                <div class="form-container">
+                    <div class="form-header">
+                        <h3><i class="fas fa-plus-circle"></i> Tambah Item Farmasi</h3>
+                    </div>
+                    
+                    <form id="pharmacyForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pharmacyName"><i class="fas fa-tag"></i> Nama Item</label>
+                                <input type="text" id="pharmacyName" placeholder="Contoh: Normal Saline 500ml" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="pharmacyCategory"><i class="fas fa-list"></i> Kategori</label>
+                                <select id="pharmacyCategory" required>
+                                    <option value="">Pilih Kategori</option>
+                                    <option value="IV Fluids">IV Fluids</option>
+                                    <option value="Dressing Wound Care">Dressing Wound Care</option>
+                                    <option value="Medication">Medication</option>
+                                    <option value="Injection">Injection</option>
+                                    <option value="Syringe & Needle">Syringe & Needle</option>
+                                    <option value="Lain-lain">Lain-lain</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pharmacyUnit"><i class="fas fa-balance-scale"></i> Unit</label>
+                                <select id="pharmacyUnit" required>
+                                    <option value="">Pilih Unit</option>
+                                    <option value="Pcs">Pcs</option>
+                                    <option value="Box">Box</option>
+                                    <option value="Bottle">Bottle</option>
+                                    <option value="Set">Set</option>
+                                    <option value="Pack">Pack</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="pharmacyLocation"><i class="fas fa-map-marker-alt"></i> Lokasi Penyimpanan</label>
+                                <input type="text" id="pharmacyLocation" placeholder="Contoh: Rak A, Tingkat 3" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pharmacySection"><i class="fas fa-sitemap"></i> Seksyen</label>
+                                <select id="pharmacySection" required>
+                                    <option value="">Pilih Seksyen</option>
+                                    <option value="Critical Care">Critical Care</option>
+                                    <option value="Trauma">Trauma</option>
+                                    <option value="PRPA">PRPA</option>
+                                    <option value="Toxicology">Toxicology</option>
+                                    <option value="CARE (Respi/Cardio)">CARE (Respi/Cardio)</option>
+                                    <option value="Infection Control">Infection Control</option>
+                                    <option value="POCT">POCT</option>
+                                    <option value="Prosedur">Prosedur</option>
+                                    <option value="Lain-lain">Lain-lain</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pharmacyCurrentStock"><i class="fas fa-boxes"></i> Stok Semasa</label>
+                                <input type="number" id="pharmacyCurrentStock" min="0" value="0" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="pharmacyMinStock"><i class="fas fa-arrow-down"></i> Stok Minimum</label>
+                                <input type="number" id="pharmacyMinStock" min="0" value="10" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="pharmacyMaxStock"><i class="fas fa-arrow-up"></i> Stok Maksimum</label>
+                                <input type="number" id="pharmacyMaxStock" min="0" value="100" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="pharmacyReceiveDate"><i class="fas fa-calendar-check"></i> Tarikh Terima</label>
+                                <input type="date" id="pharmacyReceiveDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="pharmacyExpiryDate"><i class="fas fa-calendar-times"></i> Tarikh Luput</label>
+                                <input type="date" id="pharmacyExpiryDate">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="pharmacyNotes"><i class="fas fa-sticky-note"></i> Nota Spesifikasi</label>
+                            <textarea id="pharmacyNotes" rows="3" placeholder="Tambahkan nota atau spesifikasi item ini..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-save">
+                            <i class="fas fa-save"></i> Simpan Item Farmasi
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- List of pharmacy items -->
+                <div class="list-container">
+                    <div class="list-header">
+                        <h3><i class="fas fa-list-ul"></i> Senarai Item Farmasi</h3>
+                        <span class="status-badge status-adequate" id="pharmacyItemCount">0 Item</span>
+                    </div>
+                    
+                    <div class="search-bar">
+                        <div class="search-input">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="pharmacySearchName" placeholder="Cari mengikut nama item...">
+                        </div>
+                        <div class="search-input">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <input type="text" id="pharmacySearchLocation" placeholder="Cari mengikut lokasi...">
+                        </div>
+                        <div class="search-input">
+                            <i class="fas fa-sitemap"></i>
+                            <select id="pharmacySearchSection">
+                                <option value="">Semua Seksyen</option>
+                                <option value="Critical Care">Critical Care</option>
+                                <option value="Trauma">Trauma</option>
+                                <option value="PRPA">PRPA</option>
+                                <option value="Toxicology">Toxicology</option>
+                                <option value="CARE (Respi/Cardio)">CARE (Respi/Cardio)</option>
+                                <option value="Infection Control">Infection Control</option>
+                                <option value="POCT">POCT</option>
+                                <option value="Prosedur">Prosedur</option>
+                                <option value="Lain-lain">Lain-lain</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-search" id="pharmacySearchBtn">
+                            <i class="fas fa-search"></i> Cari
+                        </button>
+                    </div>
+                    
+                    <div class="item-table-container">
+                        <table class="item-table">
+                            <thead>
+                                <tr>
+                                    <th>Nama Item</th>
+                                    <th>Kategori</th>
+                                    <th>Stok</th>
+                                    <th>Status</th>
+                                    <th>Luput</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pharmacyTableBody">
+                                <!-- Data akan diisi oleh JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Empty state for pharmacy -->
+                    <div id="pharmacyEmptyState" class="empty-state">
+                        <i class="fas fa-pills"></i>
+                        <h4>Tiada Item Farmasi</h4>
+                        <p>Belum ada item farmasi yang direkodkan. Mulakan dengan menambah item farmasi baru menggunakan borang di sebelah.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Department Tab -->
+        <div id="department" class="tab-content">
+            <div class="two-column-layout">
+                <!-- Form for adding department items -->
+                <div class="form-container">
+                    <div class="form-header">
+                        <h3><i class="fas fa-plus-circle"></i> Tambah Item Jabatan</h3>
+                    </div>
+                    
+                    <form id="departmentForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="departmentName"><i class="fas fa-tag"></i> Nama Item</label>
+                                <input type="text" id="departmentName" placeholder="Contoh: Stetoskop Littmann" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="departmentCategory"><i class="fas fa-list"></i> Kategori</label>
+                                <select id="departmentCategory" required>
+                                    <option value="">Pilih Kategori</option>
+                                    <option value="Alat Prosedur">Alat Prosedur</option>
+                                    <option value="Alat Monitoring">Alat Monitoring</option>
+                                    <option value="PPE">PPE (Personal Protective Equipment)</option>
+                                    <option value="Alat Bantu">Alat Bantu</option>
+                                    <option value="Peralatan Trauma">Peralatan Trauma</option>
+                                    <option value="Lain-lain">Lain-lain</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="departmentUnit"><i class="fas fa-balance-scale"></i> Unit</label>
+                                <select id="departmentUnit" required>
+                                    <option value="">Pilih Unit</option>
+                                    <option value="Pcs">Pcs</option>
+                                    <option value="Box">Box</option>
+                                    <option value="Set">Set</option>
+                                    <option value="Pack">Pack</option>
+                                    <option value="Unit">Unit</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="departmentLocation"><i class="fas fa-map-marker-alt"></i> Lokasi Penyimpanan</label>
+                                <input type="text" id="departmentLocation" placeholder="Contoh: Bilik Trauma, Kabinet 2" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="departmentSection"><i class="fas fa-sitemap"></i> Seksyen</label>
+                                <select id="departmentSection" required>
+                                    <option value="">Pilih Seksyen</option>
+                                    <option value="Critical Care">Critical Care</option>
+                                    <option value="Trauma">Trauma</option>
+                                    <option value="PRPA">PRPA</option>
+                                    <option value="Toxicology">Toxicology</option>
+                                    <option value="CARE (Respi/Cardio)">CARE (Respi/Cardio)</option>
+                                    <option value="Infection Control">Infection Control</option>
+                                    <option value="POCT">POCT</option>
+                                    <option value="Prosedur">Prosedur</option>
+                                    <option value="Lain-lain">Lain-lain</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="departmentCurrentStock"><i class="fas fa-boxes"></i> Stok Semasa</label>
+                                <input type="number" id="departmentCurrentStock" min="0" value="0" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="departmentMinStock"><i class="fas fa-arrow-down"></i> Stok Minimum</label>
+                                <input type="number" id="departmentMinStock" min="0" value="5" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="departmentMaxStock"><i class="fas fa-arrow-up"></i> Stok Maksimum</label>
+                                <input type="number" id="departmentMaxStock" min="0" value="50" required>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="departmentReceiveDate"><i class="fas fa-calendar-check"></i> Tarikh Terima</label>
+                                <input type="date" id="departmentReceiveDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="departmentExpiryDate"><i class="fas fa-calendar-times"></i> Tarikh Luput</label>
+                                <input type="date" id="departmentExpiryDate">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="departmentNotes"><i class="fas fa-sticky-note"></i> Nota Spesifikasi</label>
+                            <textarea id="departmentNotes" rows="3" placeholder="Tambahkan nota atau spesifikasi item ini..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-save">
+                            <i class="fas fa-save"></i> Simpan Item Jabatan
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- List of department items -->
+                <div class="list-container">
+                    <div class="list-header">
+                        <h3><i class="fas fa-list-ul"></i> Senarai Item Jabatan</h3>
+                        <span class="status-badge status-adequate" id="departmentItemCount">0 Item</span>
+                    </div>
+                    
+                    <div class="search-bar">
+                        <div class="search-input">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="departmentSearchName" placeholder="Cari mengikut nama item...">
+                        </div>
+                        <div class="search-input">
+                            <i class="fas fa-map-marker-alt"></i>
+                            <input type="text" id="departmentSearchLocation" placeholder="Cari mengikut lokasi...">
+                        </div>
+                        <div class="search-input">
+                            <i class="fas fa-sitemap"></i>
+                            <select id="departmentSearchSection">
+                                <option value="">Semua Seksyen</option>
+                                <option value="Critical Care">Critical Care</option>
+                                <option value="Trauma">Trauma</option>
+                                <option value="PRPA">PRPA</option>
+                                <option value="Toxicology">Toxicology</option>
+                                <option value="CARE (Respi/Cardio)">CARE (Respi/Cardio)</option>
+                                <option value="Infection Control">Infection Control</option>
+                                <option value="POCT">POCT</option>
+                                <option value="Prosedur">Prosedur</option>
+                                <option value="Lain-lain">Lain-lain</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-search" id="departmentSearchBtn">
+                            <i class="fas fa-search"></i> Cari
+                        </button>
+                    </div>
+                    
+                    <div class="item-table-container">
+                        <table class="item-table">
+                            <thead>
+                                <tr>
+                                    <th>Nama Item</th>
+                                    <th>Kategori</th>
+                                    <th>Stok</th>
+                                    <th>Status</th>
+                                    <th>Luput</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="departmentTableBody">
+                                <!-- Data akan diisi oleh JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Empty state for department -->
+                    <div id="departmentEmptyState" class="empty-state">
+                        <i class="fas fa-stethoscope"></i>
+                        <h4>Tiada Item Jabatan</h4>
+                        <p>Belum ada item jabatan yang direkodkan. Mulakan dengan menambah item jabatan baru menggunakan borang di sebelah.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Sistem Pengurusan Consumable Jabatan Kecemasan & Trauma HTAR &copy; <span id="currentYear"></span></p>
+            <p>Versi 2.0 | Sistem Online dengan Google Sheets Sync</p>
+        </footer>
+    </div>
+
+    <!-- Notification -->
+    <div id="notification" class="notification">
+        <div class="notification-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div class="notification-text">
+            <strong>Berjaya!</strong> <span id="notificationMessage">Item telah disimpan.</span>
+        </div>
+        <button class="close-modal" id="closeNotification">&times;</button>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-trash-alt"></i> Sahkan Padam</h3>
+                <button class="close-modal" id="closeDeleteModal">&times;</button>
+            </div>
+            <p id="deleteModalText">Adakah anda pasti ingin memadam item ini?</p>
+            <div style="display: flex; gap: 15px; margin-top: 30px;">
+                <button class="btn btn-secondary" id="cancelDelete" style="flex: 1;">Batal</button>
+                <button class="btn btn-danger" id="confirmDelete" style="flex: 1;">Ya, Padam</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Item Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="editModalTitle"><i class="fas fa-edit"></i> Edit Item</h3>
+                <button class="close-modal" id="closeEditModal">&times;</button>
+            </div>
+            
+            <!-- Pharmacy Edit Form -->
+            <form id="editPharmacyForm" style="display: none;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editPharmacyName"><i class="fas fa-tag"></i> Nama Item</label>
+                        <input type="text" id="editPharmacyName" placeholder="Contoh: Normal Saline 500ml" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPharmacyCategory"><i class="fas fa-list"></i> Kategori</label>
+                        <select id="editPharmacyCategory" required>
+                            <option value="">Pilih Kategori</option>
+                            <option value="IV Fluids">IV Fluids</option>
+                            <option value="Dressing Wound Care">Dressing Wound Care</option>
+                            <option value="Medication">Medication</option>
+                            <option value="Injection">Injection</option>
+                            <option value="Syringe & Needle">Syringe & Needle</option>
+                            <option value="Lain-lain">Lain-lain</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editPharmacyUnit"><i class="fas fa-balance-scale"></i> Unit</label>
+                        <select id="editPharmacyUnit" required>
+                            <option value="">Pilih Unit</option>
+                            <option value="Pcs">Pcs</option>
+                            <option value="Box">Box</option>
+                            <option value="Bottle">Bottle</option>
+                            <option value="Set">Set</option>
+                            <option value="Pack">Pack</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPharmacyLocation"><i class="fas fa-map-marker-alt"></i> Lokasi Penyimpanan</label>
+                        <input type="text" id="editPharmacyLocation" placeholder="Contoh: Rak A, Tingkat 3" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editPharmacySection"><i class="fas fa-sitemap"></i> Seksyen</label>
+                        <select id="editPharmacySection" required>
+                            <option value="">Pilih Seksyen</option>
+                            <option value="Critical Care">Critical Care</option>
+                            <option value="Trauma">Trauma</option>
+                            <option value="PRPA">PRPA</option>
+                            <option value="Toxicology">Toxicology</option>
+                            <option value="CARE (Respi/Cardio)">CARE (Respi/Cardio)</option>
+                            <option value="Infection Control">Infection Control</option>
+                            <option value="POCT">POCT</option>
+                            <option value="Prosedur">Prosedur</option>
+                            <option value="Lain-lain">Lain-lain</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editPharmacyCurrentStock"><i class="fas fa-boxes"></i> Stok Semasa</label>
+                        <input type="number" id="editPharmacyCurrentStock" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPharmacyMinStock"><i class="fas fa-arrow-down"></i> Stok Minimum</label>
+                        <input type="number" id="editPharmacyMinStock" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPharmacyMaxStock"><i class="fas fa-arrow-up"></i> Stok Maksimum</label>
+                        <input type="number" id="editPharmacyMaxStock" min="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editPharmacyReceiveDate"><i class="fas fa-calendar-check"></i> Tarikh Terima</label>
+                        <input type="date" id="editPharmacyReceiveDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editPharmacyExpiryDate"><i class="fas fa-calendar-times"></i> Tarikh Luput</label>
+                        <input type="date" id="editPharmacyExpiryDate">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="editPharmacyNotes"><i class="fas fa-sticky-note"></i> Nota Spesifikasi</label>
+                    <textarea id="editPharmacyNotes" rows="3" placeholder="Tambahkan nota atau spesifikasi item ini..."></textarea>
+                </div>
+            </form>
+            
+            <!-- Department Edit Form -->
+            <form id="editDepartmentForm" style="display: none;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editDepartmentName"><i class="fas fa-tag"></i> Nama Item</label>
+                        <input type="text" id="editDepartmentName" placeholder="Contoh: Stetoskop Littmann" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDepartmentCategory"><i class="fas fa-list"></i> Kategori</label>
+                        <select id="editDepartmentCategory" required>
+                            <option value="">Pilih Kategori</option>
+                            <option value="Alat Prosedur">Alat Prosedur</option>
+                            <option value="Alat Monitoring">Alat Monitoring</option>
+                            <option value="PPE">PPE (Personal Protective Equipment)</option>
+                            <option value="Alat Bantu">Alat Bantu</option>
+                            <option value="Peralatan Trauma">Peralatan Trauma</option>
+                            <option value="Lain-lain">Lain-lain</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editDepartmentUnit"><i class="fas fa-balance-scale"></i> Unit</label>
+                        <select id="editDepartmentUnit" required>
+                            <option value="">Pilih Unit</option>
+                            <option value="Pcs">Pcs</option>
+                            <option value="Box">Box</option>
+                            <option value="Set">Set</option>
+                            <option value="Pack">Pack</option>
+                            <option value="Unit">Unit</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDepartmentLocation"><i class="fas fa-map-marker-alt"></i> Lokasi Penyimpanan</label>
+                        <input type="text" id="editDepartmentLocation" placeholder="Contoh: Bilik Trauma, Kabinet 2" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editDepartmentSection"><i class="fas fa-sitemap"></i> Seksyen</label>
+                        <select id="editDepartmentSection" required>
+                            <option value="">Pilih Seksyen</option>
+                            <option value="Critical Care">Critical Care</option>
+                            <option value="Trauma">Trauma</option>
+                            <option value="PRPA">PRPA</option>
+                            <option value="Toxicology">Toxicology</option>
+                            <option value="CARE (Respi/Cardio)">CARE (Respi/Cardio)</option>
+                            <option value="Infection Control">Infection Control</option>
+                            <option value="POCT">POCT</option>
+                            <option value="Prosedur">Prosedur</option>
+                            <option value="Lain-lain">Lain-lain</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editDepartmentCurrentStock"><i class="fas fa-boxes"></i> Stok Semasa</label>
+                        <input type="number" id="editDepartmentCurrentStock" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDepartmentMinStock"><i class="fas fa-arrow-down"></i> Stok Minimum</label>
+                        <input type="number" id="editDepartmentMinStock" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDepartmentMaxStock"><i class="fas fa-arrow-up"></i> Stok Maksimum</label>
+                        <input type="number" id="editDepartmentMaxStock" min="0" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="editDepartmentReceiveDate"><i class="fas fa-calendar-check"></i> Tarikh Terima</label>
+                        <input type="date" id="editDepartmentReceiveDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="editDepartmentExpiryDate"><i class="fas fa-calendar-times"></i> Tarikh Luput</label>
+                        <input type="date" id="editDepartmentExpiryDate">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="editDepartmentNotes"><i class="fas fa-sticky-note"></i> Nota Spesifikasi</label>
+                    <textarea id="editDepartmentNotes" rows="3" placeholder="Tambahkan nota atau spesifikasi item ini..."></textarea>
+                </div>
+            </form>
+            
+            <div style="display: flex; gap: 15px; margin-top: 30px;">
+                <button class="btn btn-secondary" id="cancelEditModal" style="flex: 1;">Batal</button>
+                <button class="btn btn-primary" id="updateItemBtn" style="flex: 1;">
+                    <i class="fas fa-save"></i> Kemaskini Item
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Download Modal -->
+    <div id="reportModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-file-download"></i> Muat Turun Laporan</h3>
+                <button class="close-modal" id="closeReportModal">&times;</button>
+            </div>
+            <p id="reportModalText">Laporan telah sedia untuk dimuat turun.</p>
+            <div id="reportPreview" style="margin: 20px 0; max-height: 300px; overflow-y: auto; background: #f8fafc; padding: 15px; border-radius: 8px; font-size: 14px;">
+                <!-- Report preview will be shown here -->
+            </div>
+            <div style="display: flex; gap: 15px; margin-top: 30px;">
+                <button class="btn btn-secondary" id="cancelReport" style="flex: 1;">Batal</button>
+                <button class="btn btn-success" id="downloadReport" style="flex: 1;">
+                    <i class="fas fa-download"></i> Muat Turun
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Google Sheets API Configuration
+        const CONFIG_KEY = 'htAR_consumable_config';
+        let API_URL = '';
+        let IS_ONLINE = false;
+        
+        // Data arrays
+        let pharmacyItems = [];
+        let departmentItems = [];
+
+        // DOM Elements
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const notification = document.getElementById('notification');
+        const notificationMessage = document.getElementById('notificationMessage');
+        const closeNotification = document.getElementById('closeNotification');
+        const deleteModal = document.getElementById('deleteModal');
+        const closeDeleteModal = document.getElementById('closeDeleteModal');
+        const cancelDelete = document.getElementById('cancelDelete');
+        const confirmDelete = document.getElementById('confirmDelete');
+        const deleteModalText = document.getElementById('deleteModalText');
+        const pharmacyTableBody = document.getElementById('pharmacyTableBody');
+        const departmentTableBody = document.getElementById('departmentTableBody');
+        const currentYear = document.getElementById('currentYear');
+        const expiringItemsList = document.getElementById('expiringItemsList');
+        const expiringCount = document.getElementById('expiringCount');
+        const pharmacyItemCount = document.getElementById('pharmacyItemCount');
+        const departmentItemCount = document.getElementById('departmentItemCount');
+        const adequateCount = document.getElementById('adequateCount');
+        const lowCount = document.getElementById('lowCount');
+        const criticalCount = document.getElementById('criticalCount');
+        const adequateList = document.getElementById('adequateList');
+        const lowList = document.getElementById('lowList');
+        const criticalList = document.getElementById('criticalList');
+        const reportModal = document.getElementById('reportModal');
+        const closeReportModal = document.getElementById('closeReportModal');
+        const cancelReport = document.getElementById('cancelReport');
+        const downloadReport = document.getElementById('downloadReport');
+        const reportModalText = document.getElementById('reportModalText');
+        const reportPreview = document.getElementById('reportPreview');
+        const pharmacyEmptyState = document.getElementById('pharmacyEmptyState');
+        const departmentEmptyState = document.getElementById('departmentEmptyState');
+        const syncStatus = document.getElementById('syncStatus');
+        const syncStatusText = document.getElementById('syncStatusText');
+        const configBtn = document.getElementById('configBtn');
+        const configSection = document.getElementById('configSection');
+        const apiUrlInput = document.getElementById('apiUrl');
+        const spreadsheetIdInput = document.getElementById('spreadsheetId');
+        const testConnectionBtn = document.getElementById('testConnection');
+        const saveConfigBtn = document.getElementById('saveConfig');
+        const refreshDataBtn = document.getElementById('refreshData');
+        
+        // Edit Modal Elements
+        const editModal = document.getElementById('editModal');
+        const editModalTitle = document.getElementById('editModalTitle');
+        const editPharmacyForm = document.getElementById('editPharmacyForm');
+        const editDepartmentForm = document.getElementById('editDepartmentForm');
+        const closeEditModal = document.getElementById('closeEditModal');
+        const cancelEditModal = document.getElementById('cancelEditModal');
+        const updateItemBtn = document.getElementById('updateItemBtn');
+        
+        // State
+        let currentDeleteId = null;
+        let currentDeleteType = null;
+        let currentEditId = null;
+        let currentEditType = null;
+        let currentReportType = null;
+        let currentReportData = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set current year
+            currentYear.textContent = new Date().getFullYear();
+            
+            // Load configuration
+            loadConfiguration();
+            
+            // Set default dates
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('pharmacyReceiveDate').value = today;
+            document.getElementById('departmentReceiveDate').value = today;
+            
+            const sixMonthsLater = new Date();
+            sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+            document.getElementById('pharmacyExpiryDate').value = sixMonthsLater.toISOString().split('T')[0];
+            document.getElementById('departmentExpiryDate').value = sixMonthsLater.toISOString().split('T')[0];
+            
+            // Load data
+            loadAllData();
+            
+            // Initialize event listeners
+            initEventListeners();
+            
+            // Check connection status
+            checkConnection();
+        });
+
+        // Load configuration from localStorage
+        function loadConfiguration() {
+            const config = localStorage.getItem(CONFIG_KEY);
+            if (config) {
+                const { apiUrl, spreadsheetId } = JSON.parse(config);
+                API_URL = apiUrl;
+                apiUrlInput.value = apiUrl || '';
+                spreadsheetIdInput.value = spreadsheetId || '';
+                updateSyncStatus('connected', 'Disambungkan ke Google Sheets');
+            } else {
+                updateSyncStatus('offline', 'Belum dikonfigurasi');
+                configSection.style.display = 'block';
+            }
+        }
+
+        // Save configuration
+        function saveConfiguration() {
+            const apiUrl = apiUrlInput.value.trim();
+            const spreadsheetId = spreadsheetIdInput.value.trim();
+            
+            if (!apiUrl) {
+                showNotification('Sila masukkan URL Google Apps Script', 'error');
+                return;
+            }
+            
+            const config = { apiUrl, spreadsheetId };
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+            API_URL = apiUrl;
+            
+            showNotification('Konfigurasi telah disimpan', 'success');
+            configSection.style.display = 'none';
+            
+            // Test the connection
+            checkConnection();
+        }
+
+        // Test connection to Google Sheets
+        async function testConnection() {
+            if (!API_URL) {
+                showNotification('Sila masukkan URL terlebih dahulu', 'error');
+                return;
+            }
+            
+            updateSyncStatus('syncing', 'Menguji sambungan...');
+            
+            try {
+                const response = await fetch(`${API_URL}?method=dashboard&timestamp=${Date.now()}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.success) {
+                        updateSyncStatus('connected', 'Sambungan berjaya!');
+                        showNotification('Sambungan ke Google Sheets berjaya', 'success');
+                    } else {
+                        updateSyncStatus('offline', 'Sambungan gagal');
+                        showNotification('Sambungan gagal: ' + (data.error || 'Unknown error'), 'error');
+                    }
+                } else {
+                    updateSyncStatus('offline', 'Sambungan gagal');
+                    showNotification('Gagal menyambung ke server', 'error');
+                }
+            } catch (error) {
+                updateSyncStatus('offline', 'Sambungan gagal');
+                showNotification('Ralat sambungan: ' + error.message, 'error');
+            }
+        }
+
+        // Check connection status
+        async function checkConnection() {
+            if (!API_URL) {
+                IS_ONLINE = false;
+                return;
+            }
+            
+            try {
+                // Simple ping to check if API is accessible
+                const response = await fetch(`${API_URL}?method=dashboard`);
+                IS_ONLINE = response.ok;
+                
+                if (IS_ONLINE) {
+                    updateSyncStatus('connected', 'Disambungkan ke Google Sheets');
+                } else {
+                    updateSyncStatus('offline', 'Sambungan terputus');
+                }
+            } catch (error) {
+                IS_ONLINE = false;
+                updateSyncStatus('offline', 'Sambungan terputus');
+            }
+        }
+
+        // Update sync status display
+        function updateSyncStatus(status, message) {
+            const dot = syncStatus;
+            const text = syncStatusText;
+            
+            dot.className = 'status-dot';
+            dot.classList.add(status);
+            
+            text.textContent = message;
+            
+            if (status === 'connected') {
+                IS_ONLINE = true;
+            } else if (status === 'offline') {
+                IS_ONLINE = false;
+            }
+        }
+
+        // Initialize event listeners
+        function initEventListeners() {
+            // Tab switching
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    switchTab(tabId);
+                });
+            });
+
+            // Form submissions
+            document.getElementById('pharmacyForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addPharmacyItem();
+            });
+
+            document.getElementById('departmentForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addDepartmentItem();
+            });
+
+            // Search buttons
+            document.getElementById('pharmacySearchBtn').addEventListener('click', searchPharmacyItems);
+            document.getElementById('departmentSearchBtn').addEventListener('click', searchDepartmentItems);
+
+            // Search on Enter key
+            document.getElementById('pharmacySearchName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') searchPharmacyItems();
+            });
+            
+            document.getElementById('departmentSearchName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') searchDepartmentItems();
+            });
+
+            // Notification
+            closeNotification.addEventListener('click', hideNotification);
+
+            // Delete modal
+            closeDeleteModal.addEventListener('click', () => hideModal(deleteModal));
+            cancelDelete.addEventListener('click', () => hideModal(deleteModal));
+            confirmDelete.addEventListener('click', confirmDeleteItem);
+
+            // Edit modal
+            closeEditModal.addEventListener('click', () => hideModal(editModal));
+            cancelEditModal.addEventListener('click', () => hideModal(editModal));
+            updateItemBtn.addEventListener('click', updateItem);
+
+            // Report modal
+            closeReportModal.addEventListener('click', () => hideModal(reportModal));
+            cancelReport.addEventListener('click', () => hideModal(reportModal));
+            downloadReport.addEventListener('click', downloadReportFile);
+
+            // Report buttons
+            document.getElementById('fullReport').addEventListener('click', () => generateFullReport());
+            document.getElementById('lowStockReport').addEventListener('click', () => generateLowStockReport());
+            document.getElementById('criticalStockReport').addEventListener('click', () => generateCriticalStockReport());
+            document.getElementById('pharmacyReport').addEventListener('click', () => generatePharmacyReport());
+            document.getElementById('departmentReport').addEventListener('click', () => generateDepartmentReport());
+            document.getElementById('expiringReport').addEventListener('click', () => generateExpiringReport());
+            document.getElementById('exportExcel').addEventListener('click', exportToExcel);
+            
+            // Configuration buttons
+            configBtn.addEventListener('click', () => {
+                configSection.style.display = configSection.style.display === 'none' ? 'block' : 'none';
+            });
+            
+            testConnectionBtn.addEventListener('click', testConnection);
+            saveConfigBtn.addEventListener('click', saveConfiguration);
+            refreshDataBtn.addEventListener('click', loadAllData);
+        }
+
+        // Load all data from Google Sheets
+        async function loadAllData() {
+            if (!API_URL) {
+                showNotification('Sila konfigurasi sambungan Google Sheets terlebih dahulu', 'warning');
+                configSection.style.display = 'block';
+                return;
+            }
+            
+            updateSyncStatus('syncing', 'Menyegerakkan data...');
+            
+            try {
+                // Load pharmacy items
+                const pharmacyResponse = await fetch(`${API_URL}?method=getAll&sheet=pharmacy`);
+                if (pharmacyResponse.ok) {
+                    const data = await pharmacyResponse.json();
+                    if (data.success) {
+                        pharmacyItems = data.data || [];
+                        renderPharmacyTable();
+                    } else {
+                        showNotification('Gagal memuat data farmasi: ' + data.error, 'error');
+                    }
+                } else {
+                    throw new Error('Failed to fetch pharmacy data');
+                }
+                
+                // Load department items
+                const departmentResponse = await fetch(`${API_URL}?method=getAll&sheet=department`);
+                if (departmentResponse.ok) {
+                    const data = await departmentResponse.json();
+                    if (data.success) {
+                        departmentItems = data.data || [];
+                        renderDepartmentTable();
+                    } else {
+                        showNotification('Gagal memuat data jabatan: ' + data.error, 'error');
+                    }
+                } else {
+                    throw new Error('Failed to fetch department data');
+                }
+                
+                // Update dashboard
+                updateDashboardStats();
+                
+                updateSyncStatus('connected', 'Data disegerakkan');
+                showNotification('Data berjaya dimuatkan', 'success');
+                
+            } catch (error) {
+                updateSyncStatus('offline', 'Gagal memuat data');
+                showNotification('Gagal memuat data: ' + error.message, 'error');
+                
+                // Fallback to empty arrays if online fails
+                pharmacyItems = pharmacyItems || [];
+                departmentItems = departmentItems || [];
+                renderPharmacyTable();
+                renderDepartmentTable();
+                updateDashboardStats();
+            }
+        }
+
+        // Call Google Sheets API
+        async function callAPI(method, params = {}) {
+            if (!API_URL) {
+                throw new Error('API URL not configured');
+            }
+            
+            const url = new URL(API_URL);
+            url.searchParams.append('method', method);
+            
+            // Add all params to URL
+            Object.keys(params).forEach(key => {
+                if (params[key] !== undefined && params[key] !== null) {
+                    url.searchParams.append(key, params[key]);
+                }
+            });
+            
+            const response = await fetch(url.toString());
+            
+            if (!response.ok) {
+                throw new Error(`API request failed: ${response.status}`);
+            }
+            
+            const data = await response.json();
+            return data;
+        }
+
+        // Call Google Sheets API with POST (for larger data)
+        async function callAPIPost(method, data = {}) {
+            if (!API_URL) {
+                throw new Error('API URL not configured');
+            }
+            
+            const formData = new FormData();
+            formData.append('method', method);
+            
+            // Add all data to formData
+            Object.keys(data).forEach(key => {
+                if (data[key] !== undefined && data[key] !== null) {
+                    if (typeof data[key] === 'object') {
+                        formData.append(key, JSON.stringify(data[key]));
+                    } else {
+                        formData.append(key, data[key]);
+                    }
+                }
+            });
+            
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (!response.ok) {
+                throw new Error(`API request failed: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            return result;
+        }
+
+        // Switch between tabs
+        function switchTab(tabId) {
+            // Update active tab
+            tabs.forEach(tab => {
+                if (tab.getAttribute('data-tab') === tabId) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+
+            // Show active tab content
+            tabContents.forEach(content => {
+                if (content.id === tabId) {
+                    content.classList.add('active');
+                } else {
+                    content.classList.remove('active');
+                }
+            });
+        }
+
+        // Show notification
+        function showNotification(message, type = 'success') {
+            notificationMessage.textContent = message;
+            
+            // Set notification type
+            notification.className = 'notification';
+            notification.classList.add(type);
+            
+            // Set icon based on type
+            const icon = notification.querySelector('.notification-icon i');
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-times-circle';
+            } else if (type === 'warning') {
+                icon.className = 'fas fa-exclamation-triangle';
+            } else if (type === 'info') {
+                icon.className = 'fas fa-info-circle';
+            }
+            
+            // Show notification
+            notification.classList.add('show');
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                if (notification.classList.contains('show')) {
+                    hideNotification();
+                }
+            }, 5000);
+        }
+
+        // Hide notification
+        function hideNotification() {
+            notification.classList.remove('show');
+        }
+
+        // Show modal
+        function showModal(modal) {
+            modal.style.display = 'flex';
+        }
+
+        // Hide modal
+        function hideModal(modal) {
+            modal.style.display = 'none';
+        }
+
+        // Add pharmacy item
+        async function addPharmacyItem() {
+            const name = document.getElementById('pharmacyName').value;
+            const category = document.getElementById('pharmacyCategory').value;
+            const unit = document.getElementById('pharmacyUnit').value;
+            const location = document.getElementById('pharmacyLocation').value;
+            const section = document.getElementById('pharmacySection').value;
+            const current = parseInt(document.getElementById('pharmacyCurrentStock').value);
+            const min = parseInt(document.getElementById('pharmacyMinStock').value);
+            const max = parseInt(document.getElementById('pharmacyMaxStock').value);
+            const received = document.getElementById('pharmacyReceiveDate').value;
+            const expiry = document.getElementById('pharmacyExpiryDate').value;
+            const notes = document.getElementById('pharmacyNotes').value;
+
+            const itemData = {
+                name,
+                category,
+                current,
+                min,
+                max,
+                unit,
+                location,
+                section,
+                received,
+                expiry: expiry || '',
+                notes: notes || ''
+            };
+            
+            if (IS_ONLINE && API_URL) {
+                try {
+                    updateSyncStatus('syncing', 'Menyimpan item...');
+                    
+                    const result = await callAPIPost('add', {
+                        sheet: 'pharmacy',
+                        data: itemData
+                    });
+                    
+                    if (result.success) {
+                        // Add to local array
+                        pharmacyItems.push(result.data);
+                        renderPharmacyTable();
+                        updateDashboardStats();
+                        
+                        showNotification(`Item "${name}" berjaya ditambah.`, 'success');
+                        updateSyncStatus('connected', 'Item disimpan');
+                        
+                        // Reset form
+                        document.getElementById('pharmacyForm').reset();
+                        document.getElementById('pharmacyReceiveDate').value = new Date().toISOString().split('T')[0];
+                        
+                        const sixMonthsLater = new Date();
+                        sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+                        document.getElementById('pharmacyExpiryDate').value = sixMonthsLater.toISOString().split('T')[0];
+                    } else {
+                        showNotification(`Gagal menambah item: ${result.error}`, 'error');
+                        updateSyncStatus('connected', 'Ralat menyimpan');
+                    }
+                } catch (error) {
+                    showNotification(`Ralat: ${error.message}`, 'error');
+                    updateSyncStatus('offline', 'Ralat sambungan');
+                }
+            } else {
+                // Offline mode - store in local array
+                const newId = pharmacyItems.length > 0 ? Math.max(...pharmacyItems.map(item => item.id)) + 1 : 1;
+                
+                pharmacyItems.push({
+                    id: newId,
+                    ...itemData
+                });
+                
+                renderPharmacyTable();
+                updateDashboardStats();
+                showNotification(`Item "${name}" berjaya ditambah (offline).`, 'success');
+                
+                // Reset form
+                document.getElementById('pharmacyForm').reset();
+                document.getElementById('pharmacyReceiveDate').value = new Date().toISOString().split('T')[0];
+                
+                const sixMonthsLater = new Date();
+                sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+                document.getElementById('pharmacyExpiryDate').value = sixMonthsLater.toISOString().split('T')[0];
+            }
+        }
+
+        // Add department item
+        async function addDepartmentItem() {
+            const name = document.getElementById('departmentName').value;
+            const category = document.getElementById('departmentCategory').value;
+            const unit = document.getElementById('departmentUnit').value;
+            const location = document.getElementById('departmentLocation').value;
+            const section = document.getElementById('departmentSection').value;
+            const current = parseInt(document.getElementById('departmentCurrentStock').value);
+            const min = parseInt(document.getElementById('departmentMinStock').value);
+            const max = parseInt(document.getElementById('departmentMaxStock').value);
+            const received = document.getElementById('departmentReceiveDate').value;
+            const expiry = document.getElementById('departmentExpiryDate').value;
+            const notes = document.getElementById('departmentNotes').value;
+
+            const itemData = {
+                name,
+                category,
+                current,
+                min,
+                max,
+                unit,
+                location,
+                section,
+                received,
+                expiry: expiry || '',
+                notes: notes || ''
+            };
+            
+            if (IS_ONLINE && API_URL) {
+                try {
+                    updateSyncStatus('syncing', 'Menyimpan item...');
+                    
+                    const result = await callAPIPost('add', {
+                        sheet: 'department',
+                        data: itemData
+                    });
+                    
+                    if (result.success) {
+                        // Add to local array
+                        departmentItems.push(result.data);
+                        renderDepartmentTable();
+                        updateDashboardStats();
+                        
+                        showNotification(`Item "${name}" berjaya ditambah.`, 'success');
+                        updateSyncStatus('connected', 'Item disimpan');
+                        
+                        // Reset form
+                        document.getElementById('departmentForm').reset();
+                        document.getElementById('departmentReceiveDate').value = new Date().toISOString().split('T')[0];
+                        
+                        const sixMonthsLater = new Date();
+                        sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+                        document.getElementById('departmentExpiryDate').value = sixMonthsLater.toISOString().split('T')[0];
+                    } else {
+                        showNotification(`Gagal menambah item: ${result.error}`, 'error');
+                        updateSyncStatus('connected', 'Ralat menyimpan');
+                    }
+                } catch (error) {
+                    showNotification(`Ralat: ${error.message}`, 'error');
+                    updateSyncStatus('offline', 'Ralat sambungan');
+                }
+            } else {
+                // Offline mode
+                const newId = departmentItems.length > 0 ? Math.max(...departmentItems.map(item => item.id)) + 1 : 1;
+                
+                departmentItems.push({
+                    id: newId,
+                    ...itemData
+                });
+                
+                renderDepartmentTable();
+                updateDashboardStats();
+                showNotification(`Item "${name}" berjaya ditambah (offline).`, 'success');
+                
+                // Reset form
+                document.getElementById('departmentForm').reset();
+                document.getElementById('departmentReceiveDate').value = new Date().toISOString().split('T')[0];
+                
+                const sixMonthsLater = new Date();
+                sixMonthsLater.setMonth(sixMonthsLater.getMonth() + 6);
+                document.getElementById('departmentExpiryDate').value = sixMonthsLater.toISOString().split('T')[0];
+            }
+        }
+
+        // Edit item function
+        function editItem(id, type) {
+            currentEditId = id;
+            currentEditType = type;
+            
+            let item;
+            if (type === 'pharmacy') {
+                item = pharmacyItems.find(item => item.id == id);
+            } else if (type === 'department') {
+                item = departmentItems.find(item => item.id == id);
+            }
+            
+            if (item) {
+                populateEditForm(item, type);
+                showModal(editModal);
+            }
+        }
+
+        // Populate edit form
+        function populateEditForm(item, type) {
+            const prefix = type === 'pharmacy' ? 'editPharmacy' : 'editDepartment';
+            
+            // Set modal title
+            editModalTitle.textContent = 
+                type === 'pharmacy' ? 'Edit Item Farmasi' : 'Edit Item Jabatan';
+            
+            // Show/hide appropriate form
+            if (type === 'pharmacy') {
+                editPharmacyForm.style.display = 'block';
+                editDepartmentForm.style.display = 'none';
+            } else {
+                editPharmacyForm.style.display = 'none';
+                editDepartmentForm.style.display = 'block';
+            }
+            
+            // Fill form fields
+            document.getElementById(`${prefix}Name`).value = item.name || '';
+            document.getElementById(`${prefix}Category`).value = item.category || '';
+            document.getElementById(`${prefix}Unit`).value = item.unit || '';
+            document.getElementById(`${prefix}Location`).value = item.location || '';
+            document.getElementById(`${prefix}Section`).value = item.section || '';
+            document.getElementById(`${prefix}CurrentStock`).value = item.current || 0;
+            document.getElementById(`${prefix}MinStock`).value = item.min || 0;
+            document.getElementById(`${prefix}MaxStock`).value = item.max || 0;
+            document.getElementById(`${prefix}ReceiveDate`).value = item.received || '';
+            document.getElementById(`${prefix}ExpiryDate`).value = item.expiry || '';
+            document.getElementById(`${prefix}Notes`).value = item.notes || '';
+        }
+
+        // Update item
+        async function updateItem() {
+            if (!currentEditId || !currentEditType) return;
+            
+            const prefix = currentEditType === 'pharmacy' ? 'editPharmacy' : 'editDepartment';
+            
+            // Get updated values
+            const updatedItem = {
+                name: document.getElementById(`${prefix}Name`).value,
+                category: document.getElementById(`${prefix}Category`).value,
+                unit: document.getElementById(`${prefix}Unit`).value,
+                location: document.getElementById(`${prefix}Location`).value,
+                section: document.getElementById(`${prefix}Section`).value,
+                current: parseInt(document.getElementById(`${prefix}CurrentStock`).value),
+                min: parseInt(document.getElementById(`${prefix}MinStock`).value),
+                max: parseInt(document.getElementById(`${prefix}MaxStock`).value),
+                received: document.getElementById(`${prefix}ReceiveDate`).value,
+                expiry: document.getElementById(`${prefix}ExpiryDate`).value || null,
+                notes: document.getElementById(`${prefix}Notes`).value
+            };
+            
+            if (IS_ONLINE && API_URL) {
+                try {
+                    updateSyncStatus('syncing', 'Mengemaskini item...');
+                    
+                    const result = await callAPIPost('update', {
+                        sheet: currentEditType === 'pharmacy' ? 'pharmacy' : 'department',
+                        id: currentEditId,
+                        data: updatedItem
+                    });
+                    
+                    if (result.success) {
+                        // Update local array
+                        if (currentEditType === 'pharmacy') {
+                            const index = pharmacyItems.findIndex(item => item.id == currentEditId);
+                            if (index !== -1) {
+                                pharmacyItems[index] = { ...pharmacyItems[index], ...updatedItem };
+                                renderPharmacyTable();
+                            }
+                        } else if (currentEditType === 'department') {
+                            const index = departmentItems.findIndex(item => item.id == currentEditId);
+                            if (index !== -1) {
+                                departmentItems[index] = { ...departmentItems[index], ...updatedItem };
+                                renderDepartmentTable();
+                            }
+                        }
+                        
+                        updateDashboardStats();
+                        showNotification(`Item "${updatedItem.name}" berjaya dikemaskini.`, 'success');
+                        updateSyncStatus('connected', 'Item dikemaskini');
+                        
+                        hideModal(editModal);
+                        currentEditId = null;
+                        currentEditType = null;
+                    } else {
+                        showNotification(`Gagal mengemaskini: ${result.error}`, 'error');
+                        updateSyncStatus('connected', 'Ralat mengemaskini');
+                    }
+                } catch (error) {
+                    showNotification(`Ralat: ${error.message}`, 'error');
+                    updateSyncStatus('offline', 'Ralat sambungan');
+                }
+            } else {
+                // Offline mode
+                if (currentEditType === 'pharmacy') {
+                    const index = pharmacyItems.findIndex(item => item.id == currentEditId);
+                    if (index !== -1) {
+                        pharmacyItems[index] = { ...pharmacyItems[index], ...updatedItem };
+                        renderPharmacyTable();
+                    }
+                } else if (currentEditType === 'department') {
+                    const index = departmentItems.findIndex(item => item.id == currentEditId);
+                    if (index !== -1) {
+                        departmentItems[index] = { ...departmentItems[index], ...updatedItem };
+                        renderDepartmentTable();
+                    }
+                }
+                
+                updateDashboardStats();
+                showNotification(`Item "${updatedItem.name}" berjaya dikemaskini (offline).`, 'success');
+                
+                hideModal(editModal);
+                currentEditId = null;
+                currentEditType = null;
+            }
+        }
+
+        // Render pharmacy table - FIXED untuk handle undefined
+        function renderPharmacyTable(filteredItems = null) {
+            const items = filteredItems || pharmacyItems;
+            pharmacyTableBody.innerHTML = '';
+            
+            // Update item count
+            pharmacyItemCount.textContent = `${items.length} Item`;
+            
+            // Show/hide empty state
+            if (items.length === 0) {
+                pharmacyEmptyState.style.display = 'block';
+                document.querySelector('.item-table-container').style.display = 'none';
+                return;
+            } else {
+                pharmacyEmptyState.style.display = 'none';
+                document.querySelector('.item-table-container').style.display = 'block';
+            }
+
+            items.forEach(item => {
+                // Handle undefined/null values
+                const name = item.name || 'Tiada Nama';
+                const category = item.category || 'Tiada Kategori';
+                const unit = item.unit || 'Tiada Unit';
+                const location = item.location || 'Tiada Lokasi';
+                const section = item.section || 'Tiada Seksyen';
+                const current = item.current || 0;
+                const min = item.min || 0;
+                const max = item.max || 0;
+                
+                const status = getStockStatus(current, min, max);
+                const statusClass = getStatusClass(status);
+                const statusText = getStatusText(status);
+                
+                // Check if item is expiring soon
+                const expiringStatus = getExpiringStatus(item.expiry);
+                const expiringClass = expiringStatus === 'expiring' || expiringStatus === 'expired' ? 'status-expiring' : '';
+                const expiringText = getExpiringText(item.expiry);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <strong>${name}</strong><br>
+                        <small>${location} • ${unit} • ${section}</small>
+                    </td>
+                    <td>${category}</td>
+                    <td>
+                        <strong>${current}</strong> / ${max}<br>
+                        <small>Min: ${min}</small>
+                    </td>
+                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                    <td>
+                        ${item.expiry ? `<span class="${expiringClass}">${expiringText}</span>` : '<small>Tiada tarikh luput</small>'}
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-action btn-edit" onclick="editItem(${item.id}, 'pharmacy')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-action btn-delete" onclick="showDeleteModal(${item.id}, 'pharmacy', '${name.replace(/'/g, "\\'")}')">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                pharmacyTableBody.appendChild(row);
+            });
+        }
+
+        // Render department table - FIXED untuk handle undefined
+        function renderDepartmentTable(filteredItems = null) {
+            const items = filteredItems || departmentItems;
+            departmentTableBody.innerHTML = '';
+            
+            // Update item count
+            departmentItemCount.textContent = `${items.length} Item`;
+            
+            // Show/hide empty state
+            if (items.length === 0) {
+                departmentEmptyState.style.display = 'block';
+                document.querySelector('#department .item-table-container').style.display = 'none';
+                return;
+            } else {
+                departmentEmptyState.style.display = 'none';
+                document.querySelector('#department .item-table-container').style.display = 'block';
+            }
+
+            items.forEach(item => {
+                // Handle undefined/null values
+                const name = item.name || 'Tiada Nama';
+                const category = item.category || 'Tiada Kategori';
+                const unit = item.unit || 'Tiada Unit';
+                const location = item.location || 'Tiada Lokasi';
+                const section = item.section || 'Tiada Seksyen';
+                const current = item.current || 0;
+                const min = item.min || 0;
+                const max = item.max || 0;
+                
+                const status = getStockStatus(current, min, max);
+                const statusClass = getStatusClass(status);
+                const statusText = getStatusText(status);
+                
+                // Check if item is expiring soon
+                const expiringStatus = getExpiringStatus(item.expiry);
+                const expiringClass = expiringStatus === 'expiring' || expiringStatus === 'expired' ? 'status-expiring' : '';
+                const expiringText = getExpiringText(item.expiry);
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        <strong>${name}</strong><br>
+                        <small>${location} • ${unit} • ${section}</small>
+                    </td>
+                    <td>${category}</td>
+                    <td>
+                        <strong>${current}</strong> / ${max}<br>
+                        <small>Min: ${min}</small>
+                    </td>
+                    <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                    <td>
+                        ${item.expiry ? `<span class="${expiringClass}">${expiringText}</span>` : '<small>Tiada tarikh luput</small>'}
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-action btn-edit" onclick="editItem(${item.id}, 'department')">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-action btn-delete" onclick="showDeleteModal(${item.id}, 'department', '${name.replace(/'/g, "\\'")}')">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                departmentTableBody.appendChild(row);
+            });
+        }
+
+        // Update dashboard statistics
+        function updateDashboardStats() {
+            const allItems = [...pharmacyItems, ...departmentItems];
+            
+            // Categorize items by stock status
+            const adequateItems = [];
+            const lowItems = [];
+            const criticalItems = [];
+            const expiringItems = [];
+            
+            const today = new Date();
+            const oneMonthLater = new Date();
+            oneMonthLater.setMonth(today.getMonth() + 1);
+            
+            allItems.forEach(item => {
+                const current = item.current || 0;
+                const min = item.min || 0;
+                
+                if (current === 0 && min === 0) return;
+                
+                const status = getStockStatus(current, min);
+                
+                if (status === 'adequate') {
+                    adequateItems.push(item);
+                } else if (status === 'low') {
+                    lowItems.push(item);
+                } else if (status === 'critical') {
+                    criticalItems.push(item);
+                }
+                
+                // Check for expiring items
+                if (item.expiry) {
+                    try {
+                        const expiryDate = new Date(item.expiry);
+                        if (expiryDate <= oneMonthLater && expiryDate >= today) {
+                            expiringItems.push(item);
+                        }
+                    } catch (e) {
+                        // Skip invalid dates
+                    }
+                }
+            });
+            
+            // Update counts
+            adequateCount.textContent = `${adequateItems.length} item`;
+            lowCount.textContent = `${lowItems.length} item`;
+            criticalCount.textContent = `${criticalItems.length} item`;
+            expiringCount.textContent = `${expiringItems.length} item`;
+            
+            // Update lists (show top 5 items)
+            updateItemList(adequateList, adequateItems.slice(0, 5), 'adequate');
+            updateItemList(lowList, lowItems.slice(0, 5), 'low');
+            updateItemList(criticalList, criticalItems.slice(0, 5), 'critical');
+            updateExpiringItemList(expiringItems);
+        }
+        
+        // Update item list in dashboard
+        function updateItemList(listElement, items, type) {
+            listElement.innerHTML = '';
+            
+            if (items.length === 0) {
+                const li = document.createElement('li');
+                li.textContent = 'Tiada item';
+                listElement.appendChild(li);
+                return;
+            }
+            
+            items.forEach(item => {
+                const li = document.createElement('li');
+                const current = item.current || 0;
+                const max = item.max || 0;
+                const min = item.min || 0;
+                const status = getStockStatus(current, min);
+                const statusText = getStatusText(status);
+                
+                li.innerHTML = `
+                    ${item.name || 'Tiada Nama'} 
+                    <span>${current}/${max} <small>(${statusText})</small></span>
+                `;
+                listElement.appendChild(li);
+            });
+            
+            if (items.length > 5) {
+                const li = document.createElement('li');
+                li.innerHTML = `<em>...dan ${items.length - 5} item lagi</em>`;
+                listElement.appendChild(li);
+            }
+        }
+        
+        // Update expiring items list in dashboard
+        function updateExpiringItemList(expiringItems) {
+            // Sort by expiry date (soonest first)
+            expiringItems.sort((a, b) => {
+                try {
+                    return new Date(a.expiry) - new Date(b.expiry);
+                } catch (e) {
+                    return 0;
+                }
+            });
+            
+            // Update list
+            expiringItemsList.innerHTML = '';
+            
+            if (expiringItems.length === 0) {
+                expiringItemsList.innerHTML = '<li>Tiada item hampir luput</li>';
+                return;
+            }
+            
+            const today = new Date();
+            expiringItems.slice(0, 5).forEach(item => {
+                const li = document.createElement('li');
+                let daysLeft = 'N/A';
+                
+                if (item.expiry) {
+                    try {
+                        const expiryDate = new Date(item.expiry);
+                        daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    } catch (e) {
+                        daysLeft = 'Invalid';
+                    }
+                }
+                
+                li.innerHTML = `
+                    ${item.name || 'Tiada Nama'} 
+                    <span class="expiry-date">${daysLeft} hari</span>
+                `;
+                expiringItemsList.appendChild(li);
+            });
+            
+            if (expiringItems.length > 5) {
+                const li = document.createElement('li');
+                li.innerHTML = `<em>...dan ${expiringItems.length - 5} item lagi</em>`;
+                expiringItemsList.appendChild(li);
+            }
+        }
+
+        // Get stock status
+        function getStockStatus(current, min, max) {
+            if (current <= min * 0.3) return 'critical';
+            if (current <= min) return 'low';
+            return 'adequate';
+        }
+
+        // Get status class
+        function getStatusClass(status) {
+            switch(status) {
+                case 'critical': return 'status-critical';
+                case 'low': return 'status-low';
+                default: return 'status-adequate';
+            }
+        }
+
+        // Get status text
+        function getStatusText(status) {
+            switch(status) {
+                case 'critical': return 'Kritikal';
+                case 'low': return 'Rendah';
+                default: return 'Adekuat';
+            }
+        }
+
+        // Check if item is expiring soon
+        function getExpiringStatus(expiryDate) {
+            if (!expiryDate) return 'none';
+            
+            try {
+                const today = new Date();
+                const expiry = new Date(expiryDate);
+                const diffTime = expiry - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays <= 0) return 'expired';
+                if (diffDays <= 30) return 'expiring';
+                return 'safe';
+            } catch (e) {
+                return 'none';
+            }
+        }
+
+        // Get expiring text
+        function getExpiringText(expiryDate) {
+            if (!expiryDate) return '';
+            
+            try {
+                const today = new Date();
+                const expiry = new Date(expiryDate);
+                const diffTime = expiry - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays <= 0) return `Telah luput`;
+                if (diffDays <= 30) return `${diffDays} hari`;
+                return `${diffDays} hari`;
+            } catch (e) {
+                return 'Invalid date';
+            }
+        }
+
+        // Search pharmacy items
+        function searchPharmacyItems() {
+            const nameSearch = document.getElementById('pharmacySearchName').value.toLowerCase();
+            const locationSearch = document.getElementById('pharmacySearchLocation').value.toLowerCase();
+            const sectionSearch = document.getElementById('pharmacySearchSection').value;
+
+            const filtered = pharmacyItems.filter(item => {
+                const name = item.name || '';
+                const location = item.location || '';
+                const section = item.section || '';
+                
+                const nameMatch = !nameSearch || name.toLowerCase().includes(nameSearch);
+                const locationMatch = !locationSearch || location.toLowerCase().includes(locationSearch);
+                const sectionMatch = !sectionSearch || section === sectionSearch;
+                
+                return nameMatch && locationMatch && sectionMatch;
+            });
+
+            renderPharmacyTable(filtered);
+            
+            if (filtered.length === 0 && (nameSearch || locationSearch || sectionSearch)) {
+                showNotification('Tiada item ditemui untuk carian anda.', 'warning');
+            }
+        }
+
+        // Search department items
+        function searchDepartmentItems() {
+            const nameSearch = document.getElementById('departmentSearchName').value.toLowerCase();
+            const locationSearch = document.getElementById('departmentSearchLocation').value.toLowerCase();
+            const sectionSearch = document.getElementById('departmentSearchSection').value;
+
+            const filtered = departmentItems.filter(item => {
+                const name = item.name || '';
+                const location = item.location || '';
+                const section = item.section || '';
+                
+                const nameMatch = !nameSearch || name.toLowerCase().includes(nameSearch);
+                const locationMatch = !locationSearch || location.toLowerCase().includes(locationSearch);
+                const sectionMatch = !sectionSearch || section === sectionSearch;
+                
+                return nameMatch && locationMatch && sectionMatch;
+            });
+
+            renderDepartmentTable(filtered);
+            
+            if (filtered.length === 0 && (nameSearch || locationSearch || sectionSearch)) {
+                showNotification('Tiada item ditemui untuk carian anda.', 'warning');
+            }
+        }
+
+        // Show delete confirmation modal
+        function showDeleteModal(id, type, name) {
+            currentDeleteId = id;
+            currentDeleteType = type;
+            deleteModalText.textContent = `Adakah anda pasti ingin memadam item "${name}"?`;
+            showModal(deleteModal);
+        }
+
+        // Confirm delete item
+        async function confirmDeleteItem() {
+            let itemName = '';
+            let success = false;
+            
+            if (IS_ONLINE && API_URL) {
+                try {
+                    updateSyncStatus('syncing', 'Memadam item...');
+                    
+                    const result = await callAPI('delete', {
+                        sheet: currentDeleteType === 'pharmacy' ? 'pharmacy' : 'department',
+                        id: currentDeleteId
+                    });
+                    
+                    if (result.success) {
+                        success = true;
+                        
+                        // Remove from local array
+                        if (currentDeleteType === 'pharmacy') {
+                            const index = pharmacyItems.findIndex(item => item.id == currentDeleteId);
+                            if (index !== -1) {
+                                itemName = pharmacyItems[index].name || 'Item tanpa nama';
+                                pharmacyItems.splice(index, 1);
+                                renderPharmacyTable();
+                            }
+                        } else if (currentDeleteType === 'department') {
+                            const index = departmentItems.findIndex(item => item.id == currentDeleteId);
+                            if (index !== -1) {
+                                itemName = departmentItems[index].name || 'Item tanpa nama';
+                                departmentItems.splice(index, 1);
+                                renderDepartmentTable();
+                            }
+                        }
+                        
+                        updateDashboardStats();
+                        updateSyncStatus('connected', 'Item dipadam');
+                    } else {
+                        showNotification(`Gagal memadam: ${result.error}`, 'error');
+                        updateSyncStatus('connected', 'Ralat memadam');
+                    }
+                } catch (error) {
+                    showNotification(`Ralat: ${error.message}`, 'error');
+                    updateSyncStatus('offline', 'Ralat sambungan');
+                }
+            } else {
+                // Offline mode
+                if (currentDeleteType === 'pharmacy') {
+                    const index = pharmacyItems.findIndex(item => item.id == currentDeleteId);
+                    if (index !== -1) {
+                        itemName = pharmacyItems[index].name || 'Item tanpa nama';
+                        pharmacyItems.splice(index, 1);
+                        renderPharmacyTable();
+                        success = true;
+                    }
+                } else if (currentDeleteType === 'department') {
+                    const index = departmentItems.findIndex(item => item.id == currentDeleteId);
+                    if (index !== -1) {
+                        itemName = departmentItems[index].name || 'Item tanpa nama';
+                        departmentItems.splice(index, 1);
+                        renderDepartmentTable();
+                        success = true;
+                    }
+                }
+                
+                updateDashboardStats();
+            }
+            
+            if (success && itemName) {
+                showNotification(`Item "${itemName}" telah dipadam.`, 'success');
+            } else if (!success) {
+                showNotification('Gagal memadam item', 'error');
+            }
+            
+            hideModal(deleteModal);
+            currentDeleteId = null;
+            currentDeleteType = null;
+        }
+
+        // Report Generation Functions
+        function generateFullReport() {
+            const allItems = [...pharmacyItems, ...departmentItems];
+            currentReportType = 'full';
+            currentReportData = allItems;
+            showReportModal('Laporan Stok Lengkap', allItems);
+        }
+
+        function generateLowStockReport() {
+            const allItems = [...pharmacyItems, ...departmentItems];
+            const lowItems = allItems.filter(item => {
+                const current = item.current || 0;
+                const min = item.min || 0;
+                const status = getStockStatus(current, min);
+                return status === 'low';
+            });
+            currentReportType = 'low';
+            currentReportData = lowItems;
+            showReportModal('Laporan Stok Rendah', lowItems);
+        }
+
+        function generateCriticalStockReport() {
+            const allItems = [...pharmacyItems, ...departmentItems];
+            const criticalItems = allItems.filter(item => {
+                const current = item.current || 0;
+                const min = item.min || 0;
+                const status = getStockStatus(current, min);
+                return status === 'critical';
+            });
+            currentReportType = 'critical';
+            currentReportData = criticalItems;
+            showReportModal('Laporan Stok Kritikal', criticalItems);
+        }
+
+        function generatePharmacyReport() {
+            currentReportType = 'pharmacy';
+            currentReportData = pharmacyItems;
+            showReportModal('Laporan Farmasi Sahaja', pharmacyItems);
+        }
+
+        function generateDepartmentReport() {
+            currentReportType = 'department';
+            currentReportData = departmentItems;
+            showReportModal('Laporan Jabatan Sahaja', departmentItems);
+        }
+
+        function generateExpiringReport() {
+            const allItems = [...pharmacyItems, ...departmentItems];
+            const today = new Date();
+            const oneMonthLater = new Date();
+            oneMonthLater.setMonth(today.getMonth() + 1);
+            
+            const expiringItems = allItems.filter(item => {
+                if (!item.expiry) return false;
+                try {
+                    const expiryDate = new Date(item.expiry);
+                    return expiryDate <= oneMonthLater && expiryDate >= today;
+                } catch (e) {
+                    return false;
+                }
+            });
+            
+            expiringItems.sort((a, b) => {
+                try {
+                    return new Date(a.expiry) - new Date(b.expiry);
+                } catch (e) {
+                    return 0;
+                }
+            });
+            
+            currentReportType = 'expiring';
+            currentReportData = expiringItems;
+            showReportModal('Laporan Item Hampir Luput', expiringItems);
+        }
+
+        function showReportModal(title, items) {
+            reportModalText.textContent = `${title} - ${items.length} item ditemui`;
+            
+            let previewHTML = '<div style="font-family: monospace; line-height: 1.8;">';
+            previewHTML += `<strong>${title}</strong><br>`;
+            previewHTML += `Dijana pada: ${new Date().toLocaleDateString('ms-MY')} ${new Date().toLocaleTimeString('ms-MY')}<br>`;
+            previewHTML += `Jumlah item: ${items.length}<br><br>`;
+            
+            if (items.length === 0) {
+                previewHTML += '<em>Tiada data untuk dipaparkan</em>';
+            } else {
+                previewHTML += '<table style="width: 100%; border-collapse: collapse; font-size: 12px;">';
+                previewHTML += '<tr style="background: #e5e7eb; font-weight: bold;">';
+                previewHTML += '<td style="padding: 5px; border: 1px solid #d1d5db;">Nama Item</td>';
+                previewHTML += '<td style="padding: 5px; border: 1px solid #d1d5db;">Jenis</td>';
+                previewHTML += '<td style="padding: 5px; border: 1px solid #d1d5db;">Stok</td>';
+                previewHTML += '<td style="padding: 5px; border: 1px solid #d1d5db;">Status</td>';
+                previewHTML += '<td style="padding: 5px; border: 1px solid #d1d5db;">Seksyen</td>';
+                previewHTML += '</tr>';
+                
+                items.slice(0, 10).forEach(item => {
+                    const current = item.current || 0;
+                    const min = item.min || 0;
+                    const max = item.max || 0;
+                    const status = getStockStatus(current, min);
+                    const statusText = getStatusText(status);
+                    const itemType = pharmacyItems.some(pi => pi.id == item.id) ? 'Farmasi' : 'Jabatan';
+                    
+                    previewHTML += '<tr>';
+                    previewHTML += `<td style="padding: 5px; border: 1px solid #d1d5db;">${item.name || 'Tiada Nama'}</td>`;
+                    previewHTML += `<td style="padding: 5px; border: 1px solid #d1d5db;">${itemType}</td>`;
+                    previewHTML += `<td style="padding: 5px; border: 1px solid #d1d5db;">${current}/${max}</td>`;
+                    previewHTML += `<td style="padding: 5px; border: 1px solid #d1d5db;">${statusText}</td>`;
+                    previewHTML += `<td style="padding: 5px; border: 1px solid #d1d5db;">${item.section || 'Tiada'}</td>`;
+                    previewHTML += '</tr>';
+                });
+                
+                previewHTML += '</table>';
+                
+                if (items.length > 10) {
+                    previewHTML += `<br><em>...dan ${items.length - 10} item lagi</em>`;
+                }
+            }
+            
+            previewHTML += '</div>';
+            reportPreview.innerHTML = previewHTML;
+            
+            showModal(reportModal);
+        }
+
+        function downloadReportFile() {
+            if (!currentReportData) return;
+            
+            let reportContent = '';
+            const now = new Date();
+            const timestamp = now.toLocaleDateString('ms-MY').replace(/\//g, '-') + '_' + now.toLocaleTimeString('ms-MY').replace(/:/g, '-');
+            
+            let reportTypeName = '';
+            switch(currentReportType) {
+                case 'full': reportTypeName = 'Stok_Lengkap'; break;
+                case 'low': reportTypeName = 'Stok_Rendah'; break;
+                case 'critical': reportTypeName = 'Stok_Kritikal'; break;
+                case 'pharmacy': reportTypeName = 'Farmasi_Sahaja'; break;
+                case 'department': reportTypeName = 'Jabatan_Sahaja'; break;
+                case 'expiring': reportTypeName = 'Hampir_Luput'; break;
+                default: reportTypeName = 'Laporan';
+            }
+            
+            const filename = `Laporan_${reportTypeName}_${timestamp}.txt`;
+            
+            reportContent += '='.repeat(60) + '\n';
+            reportContent += 'LAPORAN PENGURUSAN CONSUMABLE HTAR\n';
+            reportContent += 'Jabatan Kecemasan & Trauma\n';
+            reportContent += '='.repeat(60) + '\n\n';
+            
+            reportContent += `Jenis Laporan: ${reportModalText.textContent}\n`;
+            reportContent += `Tarikh Dijana: ${now.toLocaleDateString('ms-MY')} ${now.toLocaleTimeString('ms-MY')}\n`;
+            reportContent += `Jumlah Item: ${currentReportData.length}\n\n`;
+            
+            reportContent += '-'.repeat(60) + '\n';
+            reportContent += 'SENARAI ITEM\n';
+            reportContent += '-'.repeat(60) + '\n\n';
+            
+            if (currentReportData.length === 0) {
+                reportContent += 'Tiada data untuk dipaparkan.\n';
+            } else {
+                currentReportData.forEach((item, index) => {
+                    const current = item.current || 0;
+                    const min = item.min || 0;
+                    const max = item.max || 0;
+                    const status = getStockStatus(current, min);
+                    const statusText = getStatusText(status);
+                    const itemType = pharmacyItems.some(pi => pi.id == item.id) ? 'Farmasi' : 'Jabatan';
+                    let daysLeft = 'N/A';
+                    
+                    if (item.expiry) {
+                        try {
+                            const expiryDate = new Date(item.expiry);
+                            daysLeft = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+                        } catch (e) {
+                            daysLeft = 'Invalid';
+                        }
+                    }
+                    
+                    reportContent += `${index + 1}. ${item.name || 'Tiada Nama'}\n`;
+                    reportContent += `   Jenis: ${itemType}\n`;
+                    reportContent += `   Kategori: ${item.category || 'Tiada'}\n`;
+                    reportContent += `   Seksyen: ${item.section || 'Tiada'}\n`;
+                    reportContent += `   Lokasi: ${item.location || 'Tiada'}\n`;
+                    reportContent += `   Stok: ${current} / ${max} (Min: ${min})\n`;
+                    reportContent += `   Status Stok: ${statusText}\n`;
+                    reportContent += `   Unit: ${item.unit || 'Tiada'}\n`;
+                    if (item.expiry) {
+                        reportContent += `   Tarikh Luput: ${item.expiry} (${daysLeft} hari lagi)\n`;
+                    }
+                    reportContent += `   Nota: ${item.notes || 'Tiada'}\n`;
+                    reportContent += '\n';
+                });
+            }
+            
+            reportContent += '='.repeat(60) + '\n';
+            reportContent += 'Laporan ini dijana secara automatik oleh Sistem Pengurusan Consumable HTAR\n';
+            reportContent += '='.repeat(60) + '\n';
+            
+            const blob = new Blob([reportContent], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showNotification(`Laporan "${filename}" berjaya dimuat turun.`, 'success');
+            hideModal(reportModal);
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            const allItems = [...pharmacyItems, ...departmentItems];
+            currentReportType = 'excel';
+            currentReportData = allItems;
+            
+            let csvContent = "data:text/csv;charset=utf-8,";
+            
+            csvContent += "Jenis,Nama Item,Kategori,Seksyen,Lokasi,Stok Semasa,Stok Minimum,Stok Maksimum,Unit,Tarikh Terima,Tarikh Luput,Hari Tinggal,Status Stok,Nota\r\n";
+            
+            allItems.forEach(item => {
+                const itemType = pharmacyItems.some(pi => pi.id == item.id) ? "Farmasi" : "Jabatan";
+                const current = item.current || 0;
+                const min = item.min || 0;
+                const max = item.max || 0;
+                const status = getStockStatus(current, min);
+                const statusText = getStatusText(status);
+                let daysLeft = "";
+                
+                if (item.expiry) {
+                    try {
+                        const expiryDate = new Date(item.expiry);
+                        daysLeft = Math.ceil((expiryDate - new Date()) / (1000 * 60 * 60 * 24));
+                    } catch (e) {
+                        daysLeft = "Invalid";
+                    }
+                }
+                
+                const row = [
+                    `"${itemType}"`,
+                    `"${item.name || ''}"`,
+                    `"${item.category || ''}"`,
+                    `"${item.section || ''}"`,
+                    `"${item.location || ''}"`,
+                    `"${current}"`,
+                    `"${min}"`,
+                    `"${max}"`,
+                    `"${item.unit || ''}"`,
+                    `"${item.received || ''}"`,
+                    `"${item.expiry || ''}"`,
+                    `"${daysLeft}"`,
+                    `"${statusText}"`,
+                    `"${item.notes || ''}"`
+                ].join(",");
+                
+                csvContent += row + "\r\n";
+            });
+            
+            const encodedUri = encodeURI(csvContent);
+            const now = new Date();
+            const timestamp = now.toLocaleDateString('ms-MY').replace(/\//g, '-') + '_' + now.toLocaleTimeString('ms-MY').replace(/:/g, '-');
+            const filename = `Laporan_Stok_HTAR_${timestamp}.csv`;
+            
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification(`Laporan Excel "${filename}" berjaya dimuat turun.`, 'success');
+        }
+
+        // Make functions available globally
+        window.editItem = editItem;
+        window.showDeleteModal = showDeleteModal;
+    </script>
+</body>
+</html>
